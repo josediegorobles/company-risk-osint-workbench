@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "company-risk-osint-workbench"
+version = "0.1.0"
+description = "Local-only company OSINT due diligence workbench scaffold."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "dnspython>=2.6",
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "jinja2>=3.1",
+    "rapidfuzz>=3.9",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+company-risk-workbench = "company_risk_workbench.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+company_risk_workbench = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

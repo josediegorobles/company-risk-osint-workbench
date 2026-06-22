@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if report %}{{ report.target.name }} - {% endif %}Company Risk OSINT Workbench</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f8f9;
+        --panel: #ffffff;
+        --ink: #172026;
+        --muted: #5d6b75;
+        --line: #cfd8de;
+        --accent: #0f766e;
+        --accent-dark: #115e59;
+        --candidate: #8a5b00;
+        --confirmed: #0f6b3d;
+        --rejected: #7a4250;
+        --gap: #64748b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+
+      a {
+        color: var(--accent-dark);
+      }
+
+      header {
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+      }
+
+      .wrap {
+        width: min(1160px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 0;
+      }
+
+      .brand {
+        font-weight: 700;
+      }
+
+      .version {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      main {
+        padding: 28px 0 48px;
+      }
+
+      h1, h2, h3 {
+        margin: 0;
+        line-height: 1.2;
+      }
+
+      h1 {
+        font-size: clamp(1.7rem, 2.7vw, 2.35rem);
+      }
+
+      h2 {
+        font-size: 1.2rem;
+      }
+
+      h3 {
+        font-size: 1rem;
+      }
+
+      p {
+        line-height: 1.55;
+      }
+
+      .lead {
+        max-width: 760px;
+        color: var(--muted);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 18px;
+      }
+
+      .panel, .card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .panel {
+        padding: 20px;
+      }
+
+      .stack {
+        display: grid;
+        gap: 18px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+      }
+
+      form {
+        display: grid;
+        gap: 14px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        font-weight: 650;
+      }
+
+      input, select, textarea {
+        width: 100%;
+        min-height: 42px;
+        border: 1px solid #b8c5cc;
+        border-radius: 6px;
+        padding: 9px 10px;
+        color: var(--ink);
+        background: #fff;
+        font: inherit;
+      }
+
+      textarea {
+        min-height: 92px;
+        resize: vertical;
+      }
+
+      .hint {
+        color: var(--muted);
+        font-size: 0.88rem;
+        font-weight: 400;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      button, .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        border: 1px solid var(--accent);
+        border-radius: 6px;
+        padding: 8px 12px;
+        color: #fff;
+        background: var(--accent);
+        font: inherit;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .button.secondary {
+        color: var(--accent-dark);
+        background: #fff;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th, td {
+        border-bottom: 1px solid #e2e8ec;
+        padding: 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: #33434f;
+        background: #f0f4f6;
+        font-size: 0.9rem;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 26px;
+        border-radius: 999px;
+        padding: 3px 9px;
+        color: #fff;
+        font-size: 0.82rem;
+        font-weight: 750;
+        white-space: nowrap;
+      }
+
+      .candidate_match { background: var(--candidate); }
+      .human_confirmed { background: var(--confirmed); }
+      .rejected_false_positive { background: var(--rejected); }
+      .observed_fact { background: #315e7a; }
+      .not_verified { background: var(--gap); }
+
+      .metric {
+        display: grid;
+        gap: 4px;
+        padding: 14px;
+      }
+
+      .metric strong {
+        font-size: 1.5rem;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .compact-list {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      @media (max-width: 680px) {
+        .topbar, .section-head {
+          display: grid;
+        }
+
+        th, td {
+          padding: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap topbar">
+        <a class="brand" href="/">Company Risk OSINT Workbench</a>
+        <span class="version">Version {{ version }} - local only</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      {% if page == "index" %}
+        <section class="stack">
+          <div>
+            <h1>Create a local company review</h1>
+            <p class="lead">Start a fictional or real local review workspace. Data is stored only under this repository's ignored <code>runs/</code> directory.</p>
+          </div>
+
+          <div class="grid">
+            <section class="panel">
+              <h2>New review</h2>
+              <form method="post" action="/reviews">
+                <label>
+                  Company name
+                  <input name="company_name" required placeholder="Fictional Acme Widgets Ltd">
+                </label>
+                <label>
+                  Jurisdiction
+                  <input name="jurisdiction" placeholder="England and Wales">
+                </label>
+                <label>
+                  Domain
+                  <input name="domain" inputmode="url" placeholder="example.test">
+                </label>
+                <label>
+                  Identifiers
+                  <span class="hint">One per line, such as <code>registration=12345678</code>.</span>
+                  <textarea name="identifiers"></textarea>
+                </label>
+                <button type="submit">Create review</button>
+              </form>
+            </section>
+
+            <section class="panel">
+              <h2>Recent reviews</h2>
+              {% if runs %}
+                <ul class="compact-list">
+                  {% for run_id, saved_report in runs %}
+                    <li><a href="/reviews/{{ run_id }}">{{ saved_report.target.name }}</a> <span class="muted">{{ run_id }}</span></li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="muted">No local review runs have been created yet.</p>
+              {% endif %}
+            </section>
+          </div>
+        </section>
+      {% elif page == "dashboard" %}
+        <section class="stack">
+          <div class="section-head">
+            <div>
+              <h1>{{ report.target.name }}</h1>
+              <p class="lead">
+                {{ report.target.jurisdiction or "Jurisdiction not specified" }}{% if report.target.domain %} - {{ report.target.domain }}{% endif %}
+              </p>
+            </div>
+            <div class="actions">
+              <a class="button secondary" href="/reviews/{{ run_id }}/export/json">JSON</a>
+              <a class="button secondary" href="/reviews/{{ run_id }}/export/markdown">Markdown</a>
+              <a class="button secondary" href="/reviews/{{ run_id }}/export/html">HTML</a>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card metric"><span class="muted">Evidence items</span><strong>{{ dashboard_counts.evidence }}</strong></div>
+            <div class="card metric"><span class="muted">Findings recorded</span><strong>{{ dashboard_counts.findings }}</strong></div>
+            <div class="card metric"><span class="muted">Candidate matches</span><strong>{{ dashboard_counts.candidate }}</strong></div>
+          </div>
+
+          <section class="panel">
+            <div class="section-head">
+              <h2>Local actions</h2>
+              <span class="muted">Run only from this local workspace</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Action</th><th>Purpose</th><th>Run</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>Domain security checks</td>
+                    <td>Runs DNS, MX, SPF, DMARC, HTTPS, TLS, and header checks against the recorded domain.</td>
+                    <td>
+                      {% if report.target.domain %}
+                        <form method="post" action="/reviews/{{ run_id }}/collect/domain">
+                          <button type="submit">Run checks</button>
+                        </form>
+                      {% else %}
+                        <span class="muted">Add a domain first.</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Research task prompts</td>
+                    <td>Adds manual registry, news, litigation, insolvency, reputation, sanctions, and official-notice tasks.</td>
+                    <td>
+                      <form method="post" action="/reviews/{{ run_id }}/research-tasks">
+                        <button type="submit">Add tasks</button>
+                      </form>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Sanctions matching</td>
+                    <td>Available through the code API with user-supplied official list content; matches stay candidate-only.</td>
+                    <td><span class="muted">Manual/API workflow</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Coverage summary</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Area</th><th>Items</th><th>Confirmed</th><th>Candidate</th></tr></thead>
+                <tbody>
+                  {% for row in coverage_summary %}
+                    <tr>
+                      <td>{{ row.area }}</td>
+                      <td>{{ row.items }}</td>
+                      <td>{{ row.confirmed }}</td>
+                      <td>{{ row.candidates }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Findings summary</h2>
+            {% if report.findings %}
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>ID</th><th>Area</th><th>Status</th><th>Reason</th></tr></thead>
+                  <tbody>
+                    {% for finding in report.findings %}
+                      <tr>
+                        <td>{{ finding.id }}</td>
+                        <td>{{ finding.area }}</td>
+                        <td><span class="badge {{ finding.status.value }}">{{ status_help[finding.status.value] }}</span></td>
+                        <td>{{ finding.reason }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="muted">No findings are recorded on current evidence.</p>
+            {% endif %}
+          </section>
+
+          <section class="panel" id="evidence">
+            <div class="section-head">
+              <h2>Evidence register</h2>
+              <span class="muted">Candidate and confirmed labels are shown explicitly.</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Area</th><th>Status</th><th>Value</th><th>Note</th></tr></thead>
+                <tbody>
+                  {% for item in report.source_register %}
+                    <tr>
+                      <td><a href="/reviews/{{ run_id }}/evidence/{{ item.id }}">{{ item.id }}</a></td>
+                      <td>{{ item.area }}</td>
+                      <td><span class="badge {{ item.status.value }}">{{ status_help[item.status.value] }}</span></td>
+                      <td>{{ item.value }}</td>
+                      <td>{{ item.note or "" }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Add evidence</h2>
+            <form method="post" action="/reviews/{{ run_id }}/evidence">
+              <div class="grid">
+                <label>
+                  Area
+                  <select name="area">
+                    {% for area in report.coverage %}
+                      <option value="{{ area }}">{{ area }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label>
+                  Status
+                  <select name="status">
+                    {% for status in status_options %}
+                      <option value="{{ status.value }}">{{ status_help[status.value] }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+              </div>
+              <label>
+                Source type
+                <input name="source_type" placeholder="manual_note">
+              </label>
+              <label>
+                Value
+                <textarea name="value" required placeholder="Record what was observed, without making unsupported assertions."></textarea>
+              </label>
+              <label>
+                Source URL
+                <input name="source_url" inputmode="url">
+              </label>
+              <label>
+                Note
+                <textarea name="note"></textarea>
+              </label>
+              <button type="submit">Add evidence</button>
+            </form>
+          </section>
+        </section>
+      {% elif page == "evidence" %}
+        <section class="stack">
+          <div>
+            <p><a href="/reviews/{{ run_id }}">Back to dashboard</a></p>
+            <h1>{{ evidence.id }}</h1>
+            <p class="lead">{{ evidence.area }} - <span class="badge {{ evidence.status.value }}">{{ status_help[evidence.status.value] }}</span></p>
+          </div>
+
+          <section class="panel">
+            <h2>Update evidence</h2>
+            <form method="post" action="/reviews/{{ run_id }}/evidence/{{ evidence.id }}">
+              <label>
+                Status
+                <select name="status">
+                  {% for status in status_options %}
+                    <option value="{{ status.value }}" {% if status == evidence.status %}selected{% endif %}>{{ status_help[status.value] }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label>
+                Value
+                <textarea name="value" required>{{ evidence.value }}</textarea>
+              </label>
+              <label>
+                Source URL
+                <input name="source_url" inputmode="url" value="{{ evidence.source_url or '' }}">
+              </label>
+              <label>
+                Analyst note
+                <textarea name="note">{{ evidence.note or "" }}</textarea>
+              </label>
+              <div class="actions">
+                <button type="submit">Save update</button>
+                <a class="button secondary" href="/reviews/{{ run_id }}">Cancel</a>
+              </div>
+            </form>
+          </section>
+        </section>
+      {% endif %}
+    </main>
+  </body>
+</html>

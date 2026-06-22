@@ -1,0 +1,127 @@
+{
+  "coverage": [
+    "corporate profile",
+    "ownership",
+    "domain security",
+    "sanctions",
+    "adverse media",
+    "litigation",
+    "financial stress"
+  ],
+  "evidence": [
+    {
+      "area": "corporate profile",
+      "collector": "fictional_fixture",
+      "id": "ev-profile-001",
+      "note": "Synthetic fixture record. This is not a real registry extract.",
+      "retrieved_at": "2026-06-22T12:00:00Z",
+      "source_type": "fictional_registry_extract",
+      "source_url": "https://example.com/fictional-registry/nimbus-sprocket-labs",
+      "status": "human_confirmed",
+      "value": "Nimbus Sprocket Labs LLC is a fictional active entity in the invented jurisdiction of Example State."
+    },
+    {
+      "area": "domain security",
+      "collector": "fictional_fixture",
+      "id": "ev-domain-001",
+      "note": "Reserved example domain used for demonstration only.",
+      "retrieved_at": "2026-06-22T12:02:00Z",
+      "source_type": "manual_domain_note",
+      "source_url": "https://www.example.com/",
+      "status": "observed_fact",
+      "value": "The demo target lists www.example.com as its fictional website domain."
+    },
+    {
+      "area": "ownership",
+      "collector": "fictional_fixture",
+      "id": "ev-ownership-001",
+      "note": "Created solely to show that human-confirmed fixture facts remain separate from candidate matches.",
+      "retrieved_at": "2026-06-22T12:04:00Z",
+      "source_type": "fictional_shareholder_note",
+      "source_url": "https://example.org/fictional-filings/nimbus-ownership",
+      "status": "human_confirmed",
+      "value": "Fictional filing lists Example Holdings Cooperative as the sole member of Nimbus Sprocket Labs LLC."
+    },
+    {
+      "area": "sanctions",
+      "collector": "fictional_fixture",
+      "id": "ev-sanctions-001",
+      "note": "Name similarity only. This candidate is not a confirmed sanctions hit.",
+      "retrieved_at": "2026-06-22T12:06:00Z",
+      "source_type": "fictional_screening_candidate",
+      "source_url": "https://example.net/fictional-screening/candidate-nimbus-sprocket",
+      "status": "candidate_match",
+      "value": "A fictional screening list contains 'Nimbus Sprocket Trading', a similar but unconfirmed name."
+    },
+    {
+      "area": "adverse media",
+      "collector": "fictional_fixture",
+      "id": "ev-media-001",
+      "note": "The article and company names are fictional; entity match has not been resolved.",
+      "retrieved_at": "2026-06-22T12:08:00Z",
+      "source_type": "fictional_news_candidate",
+      "source_url": "https://example.org/fictional-news/sprocket-delivery-dispute",
+      "status": "candidate_match",
+      "value": "A fictional article mentions 'Nimbus Sprocket Services' in a delivery dispute, but it may not refer to the target."
+    },
+    {
+      "area": "litigation",
+      "collector": "fictional_fixture",
+      "id": "ev-litigation-001",
+      "note": "No real court search was performed for this demo.",
+      "retrieved_at": null,
+      "source_type": "manual_review_gap",
+      "source_url": null,
+      "status": "not_verified",
+      "value": "No verified litigation evidence is recorded in this fixture."
+    }
+  ],
+  "findings": [
+    {
+      "area": "sanctions",
+      "evidence_ids": [
+        "ev-sanctions-001"
+      ],
+      "id": "finding-sanctions-candidate-name-similarity",
+      "reason": "a similar fictional name appears in a demonstration screening candidate.",
+      "severity": "high"
+    },
+    {
+      "area": "adverse media",
+      "evidence_ids": [
+        "ev-media-001"
+      ],
+      "id": "finding-adverse-media-candidate-dispute",
+      "reason": "a fictional article references a similarly named business in a dispute.",
+      "severity": "medium"
+    },
+    {
+      "area": "ownership",
+      "evidence_ids": [
+        "ev-ownership-001"
+      ],
+      "id": "finding-ownership-recorded-in-fixture",
+      "reason": "the fictional fixture records a sole member for the demo target.",
+      "severity": "low"
+    }
+  ],
+  "limitations": [
+    "All company names, people-like names, identifiers, source pages, screening entries, news items, and filings in this example are fictional.",
+    "Only reserved example domains are used; links are placeholders and are not evidence about any real company.",
+    "Candidate matches in this report are intentionally unresolved and must not be treated as accusations or verified facts.",
+    "Missing evidence is shown explicitly as not verified rather than as a clean result."
+  ],
+  "next_manual_checks": [
+    "Resolve whether the fictional screening candidate refers to the demo target before making any sanctions assessment.",
+    "Resolve whether the fictional adverse media article refers to the demo target before treating it as relevant.",
+    "Perform a real source review in an authorized workflow before applying this framework to any real organization."
+  ],
+  "target": {
+    "domain": "www.example.com",
+    "identifiers": {
+      "demo_registration": "EXAMPLE-NSL-0001"
+    },
+    "jurisdiction": "Example State, Fictional Country",
+    "name": "Nimbus Sprocket Labs LLC (Fictional Demo Company)"
+  }
+}
