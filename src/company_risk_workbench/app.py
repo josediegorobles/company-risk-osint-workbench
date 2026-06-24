@@ -12,6 +12,13 @@ from fastapi.templating import Jinja2Templates
 
 from . import __version__
 from .collectors.domain_security import collect_domain_security_evidence
+from .collectors.sanctions_cache import (
+    available_sources,
+    import_cached_source,
+    list_source_cache_statuses,
+    match_target_against_cached_lists,
+)
+from .core.coverage import build_coverage_matrix
 from .core.models import EvidenceItem, EvidenceStatus
 from .core.reporting import STATUS_LANGUAGE, render_html, render_markdown
 from .research.tasks import generate_research_tasks
@@ -87,11 +94,13 @@ def create_app() -> FastAPI:
             request,
             "index.html",
             {
-                "coverage_summary": _coverage_summary(report),
+                "coverage_matrix": build_coverage_matrix(report),
                 "dashboard_counts": _dashboard_counts(report),
                 "page": "dashboard",
                 "report": report,
                 "run_id": run_id,
+                "sanctions_cache_sources": available_sources(),
+                "sanctions_cache_statuses": list_source_cache_statuses(),
                 "status_help": STATUS_HELP,
                 "status_options": STATUS_OPTIONS,
                 "version": __version__,
@@ -160,6 +169,39 @@ def create_app() -> FastAPI:
                     f"{'; '.join(task.source_categories)}. {task.note}"
                 ),
             )
+            updated = upsert_evidence(updated, evidence)
+        save_report(run_id, updated)
+        return RedirectResponse(f"/reviews/{run_id}#evidence", status_code=303)
+
+    @app.post("/reviews/{run_id}/sanctions-cache/import")
+    async def import_sanctions_cache(run_id: str, request: Request) -> RedirectResponse:
+        _load_or_404(run_id)
+        form = await _read_form(request)
+        content = str(form.get("content", ""))
+        if not content.strip():
+            raise HTTPException(status_code=400, detail="sanctions source content is required")
+
+        try:
+            import_cached_source(
+                source_key=str(form.get("source_key", "")),
+                content=content,
+                content_type=str(form.get("content_type", "")).strip() or None,
+                retrieved_at=str(form.get("retrieved_at", "")).strip() or None,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return RedirectResponse(f"/reviews/{run_id}#sanctions-cache", status_code=303)
+
+    @app.post("/reviews/{run_id}/collect/sanctions-cache")
+    async def run_cached_sanctions_collection(run_id: str) -> RedirectResponse:
+        report = _load_or_404(run_id)
+        try:
+            evidence_items = match_target_against_cached_lists(report.target)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        updated = report
+        for evidence in evidence_items:
             updated = upsert_evidence(updated, evidence)
         save_report(run_id, updated)
         return RedirectResponse(f"/reviews/{run_id}#evidence", status_code=303)
@@ -272,20 +314,3 @@ def _dashboard_counts(report) -> dict[str, int]:
         "evidence": len(report.source_register),
         "findings": len(report.findings),
     }
-
-
-def _coverage_summary(report) -> list[dict[str, str | int]]:
-    summary = []
-    for area in report.coverage:
-        items = [item for item in report.source_register if item.area == area]
-        confirmed = sum(1 for item in items if item.status == EvidenceStatus.HUMAN_CONFIRMED)
-        candidates = sum(1 for item in items if item.status == EvidenceStatus.CANDIDATE_MATCH)
-        summary.append(
-            {
-                "area": area,
-                "items": len(items),
-                "confirmed": confirmed,
-                "candidates": candidates,
-            }
-        )
-    return summary

@@ -235,6 +235,11 @@
         color: var(--muted);
       }
 
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        overflow-wrap: anywhere;
+      }
+
       .compact-list {
         margin: 0;
         padding-left: 18px;
@@ -361,26 +366,104 @@
                   </tr>
                   <tr>
                     <td>Sanctions matching</td>
-                    <td>Available through the code API with user-supplied official list content; matches stay candidate-only.</td>
-                    <td><span class="muted">Manual/API workflow</span></td>
+                    <td>Runs candidate matching against locally cached official EU, OFAC, and UN list content.</td>
+                    <td>
+                      <form method="post" action="/reviews/{{ run_id }}/collect/sanctions-cache">
+                        <button type="submit">Match cached lists</button>
+                      </form>
+                    </td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </section>
 
-          <section class="panel">
-            <h2>Coverage summary</h2>
+          <section class="panel" id="sanctions-cache">
+            <div class="section-head">
+              <div>
+                <h2>Sanctions list cache</h2>
+                <p class="muted">Local cache files are stored under ignored <code>runs/cache/sanctions/</code>.</p>
+              </div>
+              <span class="muted">Candidate-only matching</span>
+            </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Area</th><th>Items</th><th>Confirmed</th><th>Candidate</th></tr></thead>
+                <thead><tr><th>Source</th><th>Status</th><th>Retrieved</th><th>Records</th><th>Bytes</th><th>SHA-256</th></tr></thead>
                 <tbody>
-                  {% for row in coverage_summary %}
+                  {% for source in sanctions_cache_statuses %}
+                    <tr>
+                      <td><a href="{{ source.source_url }}">{{ source.label }}</a></td>
+                      <td>{{ source.status }}</td>
+                      <td>{{ source.retrieved_at or "" }}</td>
+                      <td>{{ source.record_count if source.record_count is not none else "" }}</td>
+                      <td>{{ source.byte_length if source.byte_length is not none else "" }}</td>
+                      <td class="mono">{{ source.sha256 or "" }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <form method="post" action="/reviews/{{ run_id }}/sanctions-cache/import">
+              <div class="grid">
+                <label>
+                  Official source
+                  <select name="source_key">
+                    {% for source in sanctions_cache_sources %}
+                      <option value="{{ source.key }}">{{ source.label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label>
+                  Content type
+                  <select name="content_type">
+                    <option value="">Auto-detect</option>
+                    <option value="text/plain">Text</option>
+                    <option value="text/csv">CSV</option>
+                    <option value="application/json">JSON</option>
+                    <option value="application/xml">XML</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                Retrieved at
+                <span class="hint">Optional ISO timestamp; blank uses the import time.</span>
+                <input name="retrieved_at" placeholder="2026-06-24T10:00:00Z">
+              </label>
+              <label>
+                Official list content
+                <span class="hint">Paste content obtained locally from the selected official source.</span>
+                <textarea name="content" required></textarea>
+              </label>
+              <button type="submit">Import cache</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <h2>Evidence coverage matrix</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Area</th>
+                    <th>State</th>
+                    <th>Not verified</th>
+                    <th>Candidate</th>
+                    <th>Observed</th>
+                    <th>Confirmed</th>
+                    <th>Rejected</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in coverage_matrix %}
                     <tr>
                       <td>{{ row.area }}</td>
-                      <td>{{ row.items }}</td>
-                      <td>{{ row.confirmed }}</td>
-                      <td>{{ row.candidates }}</td>
+                      <td>{{ row.state_label }}</td>
+                      <td>{{ row.counts.not_verified }}</td>
+                      <td>{{ row.counts.candidate_match }}</td>
+                      <td>{{ row.counts.observed_fact }}</td>
+                      <td>{{ row.counts.human_confirmed }}</td>
+                      <td>{{ row.counts.rejected_false_positive }}</td>
                     </tr>
                   {% endfor %}
                 </tbody>

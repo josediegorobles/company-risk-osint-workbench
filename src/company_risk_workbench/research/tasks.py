@@ -8,6 +8,7 @@ from typing import Any, Iterable, Sequence
 from urllib.parse import urlparse
 
 from company_risk_workbench.core import EvidenceItem, EvidenceStatus, TargetProfile
+from company_risk_workbench.jurisdictions import JurisdictionPack, select_jurisdiction_pack
 
 
 DEFAULT_RESEARCH_AREAS = (
@@ -30,101 +31,10 @@ _AREA_TITLES = {
     "official notices": "Official gazette, procurement, and regulatory notices",
 }
 
-_GENERIC_SOURCE_CATEGORIES = {
-    "registry": (
-        "Official company register for the jurisdiction",
-        "Official beneficial ownership or filings portal where legally public",
-        "Company website legal notice or imprint",
-    ),
-    "news": (
-        "Reputable news archives",
-        "Business press",
-        "Local-language media relevant to the operating jurisdiction",
-    ),
-    "litigation": (
-        "Official court search portals or court calendars",
-        "Regulator enforcement pages",
-        "Public legal databases that permit manual lookup",
-    ),
-    "insolvency": (
-        "Official insolvency register",
-        "Court insolvency notices",
-        "Government gazette insolvency announcements",
-    ),
-    "reputation": (
-        "Regulator warning pages",
-        "Consumer authority notices",
-        "Credible review or complaint platforms with source URLs",
-    ),
-    "sanctions verification": (
-        "Official sanctions lists from relevant authorities",
-        "UN Security Council sanctions list",
-        "Jurisdiction-specific consolidated sanctions search portals",
-    ),
-    "official notices": (
-        "Government gazette",
-        "Public procurement portals",
-        "Regulator announcements and penalty notices",
-    ),
-}
-
-_SPANISH_EU_SOURCE_CATEGORIES = {
-    "registry": (
-        "Registro Mercantil / registradores public company data",
-        "BORME company acts and filings notices",
-        "Company website aviso legal, CIF/NIF, and domain ownership clues",
-        "European e-Justice / EU business register access points where applicable",
-    ),
-    "news": (
-        "Spanish national and regional news archives",
-        "EU and Spanish business press",
-        "Local-language adverse-media searches using Spanish risk terms",
-    ),
-    "litigation": (
-        "CENDOJ court decision search",
-        "Spanish regulator enforcement pages such as CNMV, CNMC, AEPD, and Banco de Espana",
-        "EU court and regulator decision databases where relevant",
-    ),
-    "insolvency": (
-        "Registro Publico Concursal",
-        "BORME insolvency and creditor notices",
-        "BOE official insolvency notices",
-    ),
-    "reputation": (
-        "Spanish consumer authority notices",
-        "CNMC/CNMV/AEPD warning or sanction pages",
-        "Credible review or complaint platforms with source URLs",
-    ),
-    "sanctions verification": (
-        "EU Sanctions Map and consolidated EU financial sanctions list",
-        "UN Security Council sanctions list",
-        "Spanish official sanctions-related authority notices where applicable",
-    ),
-    "official notices": (
-        "BOE official gazette",
-        "BORME commercial registry gazette",
-        "Plataforma de Contratacion del Sector Publico",
-        "EU TED procurement notices where applicable",
-    ),
-}
-
-_RISK_TERMS = {
-    "news": ("fraud", "corruption", "investigation", "scandal", "fine", "complaint"),
-    "litigation": ("lawsuit", "court", "judgment", "claim", "enforcement"),
-    "insolvency": ("insolvency", "bankruptcy", "administration", "creditors"),
-    "reputation": ("reviews", "complaints", "warning", "consumer complaints"),
-    "sanctions verification": ("sanctions", "watchlist", "asset freeze", "OFAC", "EU sanctions"),
-    "official notices": ("official notice", "gazette", "public procurement", "penalty"),
-}
-
-_SPANISH_RISK_TERMS = {
-    "news": ("fraude", "corrupcion", "investigacion", "multa", "denuncia"),
-    "litigation": ("demanda", "sentencia", "procedimiento", "sancion"),
-    "insolvency": ("concurso de acreedores", "insolvencia", "liquidacion"),
-    "reputation": ("reclamaciones", "quejas", "advertencia", "consumo"),
-    "sanctions verification": ("sanciones", "lista de sanciones", "congelacion de activos"),
-    "official notices": ("BOE", "BORME", "contratacion publica", "licitacion"),
-}
+DEFAULT_TASK_NOTE = (
+    "Manual research task only. Do not infer absence of adverse information "
+    "until an analyst records completed searches and supporting evidence."
+)
 
 
 @dataclass(frozen=True)
@@ -137,10 +47,7 @@ class ResearchTask:
     source_categories: Sequence[str]
     evidence_paths: Sequence[str]
     status: EvidenceStatus = EvidenceStatus.NOT_VERIFIED
-    note: str = (
-        "Manual research task only. Do not infer absence of adverse information "
-        "until an analyst records completed searches and supporting evidence."
-    )
+    note: str = DEFAULT_TASK_NOTE
 
     def __post_init__(self) -> None:
         for field_name in ("id", "area", "title", "purpose"):
@@ -174,13 +81,10 @@ def generate_research_tasks(target: TargetProfile) -> tuple[ResearchTask, ...]:
     scraping or search-engine access and begin as not_verified.
     """
 
-    is_spanish_or_eu = _is_spanish_or_eu(target)
-    source_categories = (
-        _SPANISH_EU_SOURCE_CATEGORIES if is_spanish_or_eu else _GENERIC_SOURCE_CATEGORIES
-    )
+    jurisdiction_pack = select_jurisdiction_pack(target)
     tasks = []
     for area in DEFAULT_RESEARCH_AREAS:
-        phrases = _search_phrases_for_area(target, area, spanish_or_eu=is_spanish_or_eu)
+        phrases = _search_phrases_for_area(target, area, jurisdiction_pack=jurisdiction_pack)
         tasks.append(
             ResearchTask(
                 id=f"task-{_slug(area)}",
@@ -188,8 +92,9 @@ def generate_research_tasks(target: TargetProfile) -> tuple[ResearchTask, ...]:
                 title=_AREA_TITLES[area],
                 purpose=_purpose_for_area(area),
                 search_phrases=phrases,
-                source_categories=source_categories[area],
-                evidence_paths=_evidence_paths_for_area(area),
+                source_categories=jurisdiction_pack.source_categories_for_area(area),
+                evidence_paths=jurisdiction_pack.evidence_paths_for_area(area),
+                note=_note_for_pack(jurisdiction_pack),
             )
         )
     return tuple(tasks)
@@ -278,25 +183,14 @@ def _search_phrases_for_area(
     target: TargetProfile,
     area: str,
     *,
-    spanish_or_eu: bool,
+    jurisdiction_pack: JurisdictionPack,
 ) -> tuple[str, ...]:
     names = [target.name, *target.identifiers.values()]
     if target.domain:
         names.append(target.domain)
 
     phrases = [f'"{name}"' for name in names]
-    if area == "registry":
-        phrases.extend(f'"{target.name}" {term}' for term in ("registry", "company register"))
-        if spanish_or_eu:
-            phrases.extend(
-                f'"{target.name}" {term}'
-                for term in ("Registro Mercantil", "BORME", "CIF", "NIF")
-            )
-        return _dedupe(phrases)
-
-    risk_terms = list(_RISK_TERMS[area])
-    if spanish_or_eu:
-        risk_terms.extend(_SPANISH_RISK_TERMS[area])
+    risk_terms = jurisdiction_pack.search_terms_for_area(area)
     phrases.extend(f'"{target.name}" {term}' for term in risk_terms)
 
     if target.jurisdiction:
@@ -338,23 +232,9 @@ def _purpose_for_area(area: str) -> str:
     return purposes[area]
 
 
-def _evidence_paths_for_area(area: str) -> tuple[str, ...]:
-    return (
-        f"source_register.{_slug(area)}",
-        f"findings.{_slug(area)}",
-        f"next_manual_checks.{_slug(area)}",
-    )
-
-
-def _is_spanish_or_eu(target: TargetProfile) -> bool:
-    jurisdiction = (target.jurisdiction or "").casefold()
-    identifiers = " ".join(f"{key} {value}" for key, value in target.identifiers.items()).casefold()
-    return bool(
-        re.search(
-            r"\b(spain|spanish|espana|european union|eu|union europea)\b",
-            f"{jurisdiction} {identifiers}",
-        )
-    )
+def _note_for_pack(jurisdiction_pack: JurisdictionPack) -> str:
+    limitations = " ".join(jurisdiction_pack.limitations)
+    return f"{DEFAULT_TASK_NOTE} Pack cautions: {limitations}"
 
 
 def _public_http_url(url: str) -> str:

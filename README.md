@@ -32,7 +32,7 @@ External binding is meant for deliberate local network testing only. Review your
 - Exports reports as JSON, Markdown, and HTML.
 - Runs local domain checks for DNS, MX, SPF, DMARC, HTTPS reachability, TLS validation, and basic HTTP security headers.
 - Generates manual research tasks for registry, news, litigation, insolvency, reputation, sanctions verification, and official notices.
-- Provides sanctions/watchlist candidate matching as a code module using user-supplied official list content.
+- Provides sanctions/watchlist candidate matching using user-supplied official list content cached locally under ignored `runs/cache/sanctions/`.
 - Includes fictional examples only.
 
 ## Routes And Local Actions
@@ -41,6 +41,8 @@ External binding is meant for deliberate local network testing only. Review your
 - `/reviews` creates a local review.
 - `/reviews/{run_id}` shows the dashboard.
 - `/reviews/{run_id}/collect/domain` runs domain security checks for the recorded domain.
+- `/reviews/{run_id}/sanctions-cache/import` imports pasted EU, OFAC, or UN official list content into the local cache.
+- `/reviews/{run_id}/collect/sanctions-cache` adds candidate-only sanctions matches from cached lists.
 - `/reviews/{run_id}/research-tasks` adds manual OSINT research prompts as not-verified evidence.
 - `/reviews/{run_id}/export/json`, `/markdown`, and `/html` export the report.
 - `/healthz` returns a simple health check.

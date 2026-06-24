@@ -9,9 +9,11 @@ from .models import (
     derive_finding_status,
     report_to_json,
 )
+from .coverage import build_coverage_matrix
 from .reporting import render_html, render_markdown
 
 __all__ = [
+    "build_coverage_matrix",
     "EvidenceItem",
     "EvidenceStatus",
     "Finding",
