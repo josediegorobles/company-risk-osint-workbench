@@ -81,10 +81,14 @@ def evidence_from_form(
     )
 
 
-def evidence_replacement_from_form(evidence: EvidenceItem, form: FormData) -> EvidenceItem:
+def evidence_replacement_from_form(
+    evidence: EvidenceItem, form: FormData
+) -> EvidenceItem:
     return replace(
         evidence,
-        status=EvidenceStatus(form.get("status", evidence.status.value)),
+        status=EvidenceStatus(
+            form.get("status", EvidenceStatus(evidence.status).value)
+        ),
         note=_clean_optional(form.get("note", "")),
         value=_clean_optional(form.get("value", evidence.value)) or evidence.value,
         source_url=_clean_optional(form.get("source_url", "")),

@@ -8,7 +8,10 @@ from typing import Any, Iterable, Sequence
 from urllib.parse import urlparse
 
 from company_risk_workbench.core import EvidenceItem, EvidenceStatus, TargetProfile
-from company_risk_workbench.jurisdictions import JurisdictionPack, select_jurisdiction_pack
+from company_risk_workbench.jurisdictions import (
+    JurisdictionPack,
+    select_jurisdiction_pack,
+)
 
 
 DEFAULT_RESEARCH_AREAS = (
@@ -56,7 +59,9 @@ class ResearchTask:
                 raise ValueError(f"research task {field_name} is required")
             object.__setattr__(self, field_name, value)
         object.__setattr__(self, "search_phrases", _clean_sequence(self.search_phrases))
-        object.__setattr__(self, "source_categories", _clean_sequence(self.source_categories))
+        object.__setattr__(
+            self, "source_categories", _clean_sequence(self.source_categories)
+        )
         object.__setattr__(self, "evidence_paths", _clean_sequence(self.evidence_paths))
         object.__setattr__(self, "status", EvidenceStatus(self.status))
 
@@ -84,7 +89,9 @@ def generate_research_tasks(target: TargetProfile) -> tuple[ResearchTask, ...]:
     jurisdiction_pack = select_jurisdiction_pack(target)
     tasks = []
     for area in DEFAULT_RESEARCH_AREAS:
-        phrases = _search_phrases_for_area(target, area, jurisdiction_pack=jurisdiction_pack)
+        phrases = _search_phrases_for_area(
+            target, area, jurisdiction_pack=jurisdiction_pack
+        )
         tasks.append(
             ResearchTask(
                 id=f"task-{_slug(area)}",
@@ -108,8 +115,12 @@ def not_verified_evidence_for_incomplete_tasks(
 ) -> tuple[EvidenceItem, ...]:
     """Represent uncompleted research tasks as not_verified evidence gaps."""
 
-    completed_task_id_set = {task_id.strip() for task_id in completed_task_ids if task_id.strip()}
-    completed_area_set = {area.strip().lower() for area in completed_areas if area.strip()}
+    completed_task_id_set = {
+        task_id.strip() for task_id in completed_task_ids if task_id.strip()
+    }
+    completed_area_set = {
+        area.strip().lower() for area in completed_areas if area.strip()
+    }
     gaps = []
     for task in tasks:
         if task.id in completed_task_id_set or task.area.lower() in completed_area_set:
@@ -161,10 +172,13 @@ def manual_url_note_to_evidence(
         EvidenceStatus.HUMAN_CONFIRMED,
         EvidenceStatus.REJECTED_FALSE_POSITIVE,
     }:
-        raise ValueError("manual URL evidence should use candidate_match or not_verified status")
+        raise ValueError(
+            "manual URL evidence should use candidate_match or not_verified status"
+        )
 
     return EvidenceItem(
-        id=evidence_id or f"manual-{_slug(normalized_area)}-{_slug(normalized_url)[:40]}",
+        id=evidence_id
+        or f"manual-{_slug(normalized_area)}-{_slug(normalized_url)[:40]}",
         area=normalized_area,
         source_type=source_type,
         value=f"{target.name}: {normalized_note}",

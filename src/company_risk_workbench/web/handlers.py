@@ -6,7 +6,9 @@ from uuid import uuid4
 from fastapi import HTTPException, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 
-from company_risk_workbench.collectors.domain_security import collect_domain_security_evidence
+from company_risk_workbench.collectors.domain_security import (
+    collect_domain_security_evidence,
+)
 from company_risk_workbench.collectors.sanctions_cache import (
     import_cached_source,
     match_target_against_cached_lists,
@@ -66,7 +68,9 @@ async def create_review(request: Request) -> RedirectResponse:
     return RedirectResponse(f"/reviews/{run_id}", status_code=303)
 
 
-async def review_dashboard(request: Request, run_id: str, *, external_bind_warning: bool):
+async def review_dashboard(
+    request: Request, run_id: str, *, external_bind_warning: bool
+):
     return render_dashboard(
         request,
         report=_load_or_404(run_id),
@@ -93,7 +97,9 @@ async def create_evidence(run_id: str, request: Request) -> RedirectResponse:
 async def run_domain_collection(run_id: str) -> RedirectResponse:
     report = _load_or_404(run_id)
     if not report.target.domain:
-        raise HTTPException(status_code=400, detail="domain is required before running domain checks")
+        raise HTTPException(
+            status_code=400, detail="domain is required before running domain checks"
+        )
 
     try:
         evidence_items = collect_domain_security_evidence(report.target.domain)
@@ -141,7 +147,9 @@ async def run_cached_sanctions_collection(run_id: str) -> RedirectResponse:
     return RedirectResponse(f"/reviews/{run_id}#evidence", status_code=303)
 
 
-async def evidence_detail(request: Request, run_id: str, evidence_id: str, *, external_bind_warning: bool):
+async def evidence_detail(
+    request: Request, run_id: str, evidence_id: str, *, external_bind_warning: bool
+):
     report = _load_or_404(run_id)
     if evidence_id not in report.evidence_by_id:
         raise HTTPException(status_code=404, detail="evidence not found")
@@ -154,7 +162,9 @@ async def evidence_detail(request: Request, run_id: str, evidence_id: str, *, ex
     )
 
 
-async def update_evidence(run_id: str, evidence_id: str, request: Request) -> RedirectResponse:
+async def update_evidence(
+    run_id: str, evidence_id: str, request: Request
+) -> RedirectResponse:
     report = _load_or_404(run_id)
     evidence = report.evidence_by_id.get(evidence_id)
     if evidence is None:

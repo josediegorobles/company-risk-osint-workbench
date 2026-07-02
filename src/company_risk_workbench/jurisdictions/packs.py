@@ -48,19 +48,25 @@ class JurisdictionPack:
             "evidence_path_templates",
             _clean_sequence(self.evidence_path_templates, "evidence_path_templates"),
         )
-        object.__setattr__(self, "limitations", _clean_sequence(self.limitations, "limitations"))
+        object.__setattr__(
+            self, "limitations", _clean_sequence(self.limitations, "limitations")
+        )
 
     def matches(self, target: TargetProfile) -> bool:
         return bool(self.applies_to(target))
 
     def source_categories_for_area(self, area: str) -> tuple[str, ...]:
-        return self._values_for_area(self.source_categories_by_area, area, "source categories")
+        return self._values_for_area(
+            self.source_categories_by_area, area, "source categories"
+        )
 
     def search_terms_for_area(self, area: str) -> tuple[str, ...]:
         return self._values_for_area(self.search_terms_by_area, area, "search terms")
 
     def official_source_notes_for_area(self, area: str) -> tuple[str, ...]:
-        return self._values_for_area(self.official_source_notes, area, "official source notes")
+        return self._values_for_area(
+            self.official_source_notes, area, "official source notes"
+        )
 
     def evidence_paths_for_area(self, area: str) -> tuple[str, ...]:
         area_slug = _slug(area)
@@ -79,13 +85,17 @@ class JurisdictionPack:
         try:
             values = values_by_area[area_key]
         except KeyError as exc:
-            raise KeyError(f"jurisdiction pack {self.key} has no {label} for {area_key}") from exc
+            raise KeyError(
+                f"jurisdiction pack {self.key} has no {label} for {area_key}"
+            ) from exc
         return tuple(values)
 
 
 def _matches_spain_eu_target(target: TargetProfile) -> bool:
     jurisdiction = target.jurisdiction or ""
-    identifiers = " ".join(f"{key} {value}" for key, value in target.identifiers.items())
+    identifiers = " ".join(
+        f"{key} {value}" for key, value in target.identifiers.items()
+    )
     domain = target.domain or ""
     haystack = f"{jurisdiction} {identifiers} {domain}".casefold()
 
@@ -168,7 +178,14 @@ GENERIC_JURISDICTION_PACK = JurisdictionPack(
     },
     search_terms_by_area={
         "registry": ("registry", "company register"),
-        "news": ("fraud", "corruption", "investigation", "scandal", "fine", "complaint"),
+        "news": (
+            "fraud",
+            "corruption",
+            "investigation",
+            "scandal",
+            "fine",
+            "complaint",
+        ),
         "litigation": ("lawsuit", "court", "judgment", "claim", "enforcement"),
         "insolvency": ("insolvency", "bankruptcy", "administration", "creditors"),
         "reputation": ("reviews", "complaints", "warning", "consumer complaints"),
@@ -179,7 +196,12 @@ GENERIC_JURISDICTION_PACK = JurisdictionPack(
             "OFAC",
             "EU sanctions",
         ),
-        "official notices": ("official notice", "gazette", "public procurement", "penalty"),
+        "official notices": (
+            "official notice",
+            "gazette",
+            "public procurement",
+            "penalty",
+        ),
     },
     official_source_notes={
         "registry": (

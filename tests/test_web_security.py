@@ -9,14 +9,18 @@ from company_risk_workbench.app import create_app
 
 class WebSecurityTests(unittest.TestCase):
     def test_external_access_without_token_is_unauthorized(self) -> None:
-        client = TestClient(create_app(external_token="secret", external_bind_warning=True))
+        client = TestClient(
+            create_app(external_token="secret", external_bind_warning=True)
+        )
 
         response = client.get("/")
 
         self.assertEqual(response.status_code, 401)
 
     def test_external_access_with_token_is_allowed(self) -> None:
-        client = TestClient(create_app(external_token="secret", external_bind_warning=True))
+        client = TestClient(
+            create_app(external_token="secret", external_bind_warning=True)
+        )
 
         response = client.get("/", headers={"X-CRW-Token": "secret"})
 
@@ -24,7 +28,9 @@ class WebSecurityTests(unittest.TestCase):
         self.assertIn("External network binding is enabled", response.text)
 
     def test_healthz_does_not_require_external_token(self) -> None:
-        client = TestClient(create_app(external_token="secret", external_bind_warning=True))
+        client = TestClient(
+            create_app(external_token="secret", external_bind_warning=True)
+        )
 
         response = client.get("/healthz")
 

@@ -25,7 +25,9 @@ class JurisdictionPackTests(unittest.TestCase):
         self.assertEqual(selected_keys, {"spain_eu"})
 
     def test_generic_pack_is_fallback_for_unmatched_target(self) -> None:
-        target = TargetProfile(name="Fictional Acme Widgets Ltd", jurisdiction="Neverland")
+        target = TargetProfile(
+            name="Fictional Acme Widgets Ltd", jurisdiction="Neverland"
+        )
 
         pack = select_jurisdiction_pack(target)
 
@@ -43,7 +45,9 @@ class JurisdictionPackTests(unittest.TestCase):
             ),
         )
 
-    def test_spain_eu_pack_covers_required_areas_with_public_source_cautions(self) -> None:
+    def test_spain_eu_pack_covers_required_areas_with_public_source_cautions(
+        self,
+    ) -> None:
         required_areas = {
             "registry",
             "news",
@@ -54,12 +58,20 @@ class JurisdictionPackTests(unittest.TestCase):
             "official notices",
         }
 
-        self.assertEqual(set(SPAIN_EU_JURISDICTION_PACK.source_categories_by_area), required_areas)
-        self.assertEqual(set(SPAIN_EU_JURISDICTION_PACK.search_terms_by_area), required_areas)
-        self.assertEqual(set(SPAIN_EU_JURISDICTION_PACK.official_source_notes), required_areas)
+        self.assertEqual(
+            set(SPAIN_EU_JURISDICTION_PACK.source_categories_by_area), required_areas
+        )
+        self.assertEqual(
+            set(SPAIN_EU_JURISDICTION_PACK.search_terms_by_area), required_areas
+        )
+        self.assertEqual(
+            set(SPAIN_EU_JURISDICTION_PACK.official_source_notes), required_areas
+        )
         self.assertIn(
             "BORME",
-            SPAIN_EU_JURISDICTION_PACK.source_categories_for_area("official notices")[1],
+            SPAIN_EU_JURISDICTION_PACK.source_categories_for_area("official notices")[
+                1
+            ],
         )
         self.assertIn(
             "sancion",

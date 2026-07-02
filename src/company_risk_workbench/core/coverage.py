@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from typing import Any
 
-from .models import EvidenceStatus, Report
+from .models import EvidenceItem, EvidenceStatus, Report
 
 
 COVERAGE_STATUS_ORDER = (
@@ -24,7 +24,7 @@ COVERAGE_STATE_LABELS = {
 
 
 def build_coverage_matrix(report: Report) -> list[dict[str, Any]]:
-    evidence_by_area: dict[str, list] = defaultdict(list)
+    evidence_by_area: dict[str, list[EvidenceItem]] = defaultdict(list)
     for item in report.source_register:
         evidence_by_area[item.area].append(item)
 
@@ -32,12 +32,11 @@ def build_coverage_matrix(report: Report) -> list[dict[str, Any]]:
     covered = set(areas)
     areas.extend(sorted(area for area in evidence_by_area if area not in covered))
 
-    rows = []
+    rows: list[dict[str, Any]] = []
     for area in areas:
         counts = Counter(item.status for item in evidence_by_area.get(area, ()))
         status_counts = {
-            status.value: counts.get(status, 0)
-            for status in COVERAGE_STATUS_ORDER
+            status.value: counts.get(status, 0) for status in COVERAGE_STATUS_ORDER
         }
         state = _coverage_state(status_counts)
         rows.append(

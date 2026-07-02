@@ -25,18 +25,34 @@ class ResearchTaskTests(unittest.TestCase):
 
         self.assertEqual(set(tasks_by_area), set(DEFAULT_RESEARCH_AREAS))
         self.assertEqual({task.status for task in tasks}, {EvidenceStatus.NOT_VERIFIED})
-        self.assertIn("Registro Mercantil", " ".join(tasks_by_area["registry"].source_categories))
-        self.assertIn('"Ejemplo Energia SA" BORME', tasks_by_area["registry"].search_phrases)
-        self.assertIn("BOE official gazette", tasks_by_area["official notices"].source_categories)
-        self.assertIn('"Ejemplo Energia SA" sancion', tasks_by_area["litigation"].search_phrases)
+        self.assertIn(
+            "Registro Mercantil", " ".join(tasks_by_area["registry"].source_categories)
+        )
+        self.assertIn(
+            '"Ejemplo Energia SA" BORME', tasks_by_area["registry"].search_phrases
+        )
+        self.assertIn(
+            "BOE official gazette", tasks_by_area["official notices"].source_categories
+        )
+        self.assertIn(
+            '"Ejemplo Energia SA" sancion', tasks_by_area["litigation"].search_phrases
+        )
         self.assertTrue(tasks_by_area["sanctions verification"].evidence_paths)
 
-    def test_generic_target_uses_fallback_sources_without_spanish_specific_claims(self) -> None:
-        target = TargetProfile(name="Fictional Acme Widgets Ltd", jurisdiction="Neverland")
+    def test_generic_target_uses_fallback_sources_without_spanish_specific_claims(
+        self,
+    ) -> None:
+        target = TargetProfile(
+            name="Fictional Acme Widgets Ltd", jurisdiction="Neverland"
+        )
 
         tasks = generate_research_tasks(target)
-        all_sources = " ".join(source for task in tasks for source in task.source_categories)
-        all_phrases = " ".join(phrase for task in tasks for phrase in task.search_phrases)
+        all_sources = " ".join(
+            source for task in tasks for source in task.source_categories
+        )
+        all_phrases = " ".join(
+            phrase for task in tasks for phrase in task.search_phrases
+        )
 
         self.assertEqual(len(tasks), len(DEFAULT_RESEARCH_AREAS))
         self.assertIn("Official company register for the jurisdiction", all_sources)
@@ -44,7 +60,9 @@ class ResearchTaskTests(unittest.TestCase):
         self.assertNotIn("Registro Mercantil", all_sources)
         self.assertNotIn("BORME", all_sources)
 
-    def test_missing_searches_become_not_verified_evidence_not_clean_findings(self) -> None:
+    def test_missing_searches_become_not_verified_evidence_not_clean_findings(
+        self,
+    ) -> None:
         target = TargetProfile(name="Fictional Acme Widgets Ltd")
         tasks = generate_research_tasks(target)
 
@@ -57,12 +75,16 @@ class ResearchTaskTests(unittest.TestCase):
             coverage=[task.area for task in tasks],
             evidence=gaps,
             findings=[],
-            next_manual_checks=[task.title for task in tasks if task.area != "registry"],
+            next_manual_checks=[
+                task.title for task in tasks if task.area != "registry"
+            ],
         )
 
         self.assertFalse(report.findings)
         self.assertTrue(gaps)
-        self.assertTrue(all(item.status == EvidenceStatus.NOT_VERIFIED for item in gaps))
+        self.assertTrue(
+            all(item.status == EvidenceStatus.NOT_VERIFIED for item in gaps)
+        )
         self.assertTrue(any(item.area == "news" for item in report.source_register))
         self.assertTrue(
             any(

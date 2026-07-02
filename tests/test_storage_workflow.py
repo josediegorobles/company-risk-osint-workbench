@@ -23,7 +23,9 @@ from company_risk_workbench.web.storage import (
 
 
 class StorageWorkflowTests(unittest.TestCase):
-    def test_added_evidence_removes_initial_not_verified_gap_for_same_area(self) -> None:
+    def test_added_evidence_removes_initial_not_verified_gap_for_same_area(
+        self,
+    ) -> None:
         report = create_report(
             company_name="Fictional Acme Widgets Ltd",
             jurisdiction="Spain",
@@ -119,7 +121,9 @@ class StorageWorkflowTests(unittest.TestCase):
                     for future in futures:
                         future.result()
 
-                raw = Path(tmp, "concurrent-run", "run.json").read_text(encoding="utf-8")
+                raw = Path(tmp, "concurrent-run", "run.json").read_text(
+                    encoding="utf-8"
+                )
                 json.loads(raw)
                 loaded = load_report("concurrent-run")
                 self.assertIn("thread one completed", loaded.limitations)
@@ -135,9 +139,13 @@ class StorageWorkflowTests(unittest.TestCase):
                     identifiers={},
                 )
                 save_report("survives-crash", report)
-                Path(tmp, "survives-crash", "run.json.tmp").write_text("{not json", encoding="utf-8")
+                Path(tmp, "survives-crash", "run.json.tmp").write_text(
+                    "{not json", encoding="utf-8"
+                )
 
-                self.assertEqual(load_report("survives-crash").target.name, report.target.name)
+                self.assertEqual(
+                    load_report("survives-crash").target.name, report.target.name
+                )
                 self.assertEqual(list_runs()[0][0], "survives-crash")
 
 

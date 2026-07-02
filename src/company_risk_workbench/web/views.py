@@ -19,10 +19,7 @@ from company_risk_workbench.core.reporting import STATUS_LANGUAGE
 TEMPLATE_DIR = Path(__file__).parents[1] / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 
-STATUS_HELP = {
-    status.value: language
-    for status, language in STATUS_LANGUAGE.items()
-}
+STATUS_HELP = {status.value: language for status, language in STATUS_LANGUAGE.items()}
 
 STATUS_OPTIONS = (
     EvidenceStatus.CANDIDATE_MATCH,

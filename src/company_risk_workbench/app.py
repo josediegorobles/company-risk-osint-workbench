@@ -7,7 +7,9 @@ from . import __version__
 from .web import handlers
 
 
-def create_app(*, external_token: str | None = None, external_bind_warning: bool = False) -> FastAPI:
+def create_app(
+    *, external_token: str | None = None, external_bind_warning: bool = False
+) -> FastAPI:
     app = FastAPI(
         title="Company Risk OSINT Workbench",
         version=__version__,
@@ -20,7 +22,9 @@ def create_app(*, external_token: str | None = None, external_bind_warning: bool
     async def require_external_token(request: Request, call_next):
         if request.url.path != "/healthz" and app.state.external_token:
             if request.headers.get("X-CRW-Token") != app.state.external_token:
-                return PlainTextResponse("missing or invalid X-CRW-Token", status_code=401)
+                return PlainTextResponse(
+                    "missing or invalid X-CRW-Token", status_code=401
+                )
         return await call_next(request)
 
     @app.get("/", response_class=HTMLResponse)

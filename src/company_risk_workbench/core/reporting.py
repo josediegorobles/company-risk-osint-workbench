@@ -32,7 +32,10 @@ def render_markdown(report: Report) -> str:
     lines.extend(["", "## Coverage", ""])
     for area in report.coverage:
         area_evidence = [item for item in report.source_register if item.area == area]
-        statuses = ", ".join(sorted({item.status.value for item in area_evidence})) or EvidenceStatus.NOT_VERIFIED.value
+        statuses = (
+            ", ".join(sorted({_status(item).value for item in area_evidence}))
+            or EvidenceStatus.NOT_VERIFIED.value
+        )
         lines.append(f"- **{area}:** {statuses}")
 
     lines.extend(["", "## Findings", ""])
@@ -49,7 +52,9 @@ def render_markdown(report: Report) -> str:
     if report.limitations:
         lines.extend(f"- {limitation}" for limitation in report.limitations)
     else:
-        lines.append("- This report is local analyst work product and is limited to recorded sources.")
+        lines.append(
+            "- This report is local analyst work product and is limited to recorded sources."
+        )
 
     lines.extend(["", "## Next Manual Checks", ""])
     if report.next_manual_checks:
@@ -78,11 +83,16 @@ def render_html(report: Report) -> str:
         f"<li><strong>Domain:</strong> {escape(report.target.domain or 'Not specified')}</li>",
     ]
     for key, value in report.target.identifiers.items():
-        html.append(f"<li><strong>Identifier {escape(key)}:</strong> {escape(value)}</li>")
+        html.append(
+            f"<li><strong>Identifier {escape(key)}:</strong> {escape(value)}</li>"
+        )
     html.extend(["</ul>", "<h2>Coverage</h2>", "<ul>"])
     for area in report.coverage:
         area_evidence = [item for item in report.source_register if item.area == area]
-        statuses = ", ".join(sorted({item.status.value for item in area_evidence})) or EvidenceStatus.NOT_VERIFIED.value
+        statuses = (
+            ", ".join(sorted({_status(item).value for item in area_evidence}))
+            or EvidenceStatus.NOT_VERIFIED.value
+        )
         html.append(f"<li><strong>{escape(area)}:</strong> {escape(statuses)}</li>")
     html.extend(["</ul>", "<h2>Findings</h2>"])
     if report.findings:
@@ -96,9 +106,13 @@ def render_html(report: Report) -> str:
         html.extend(_html_evidence(item))
     html.extend(["</ul>", "<h2>Limitations</h2>", "<ul>"])
     if report.limitations:
-        html.extend(f"<li>{escape(limitation)}</li>" for limitation in report.limitations)
+        html.extend(
+            f"<li>{escape(limitation)}</li>" for limitation in report.limitations
+        )
     else:
-        html.append("<li>This report is local analyst work product and is limited to recorded sources.</li>")
+        html.append(
+            "<li>This report is local analyst work product and is limited to recorded sources.</li>"
+        )
     html.extend(["</ul>", "<h2>Next Manual Checks</h2>", "<ul>"])
     if report.next_manual_checks:
         html.extend(f"<li>{escape(check)}</li>" for check in report.next_manual_checks)
@@ -109,7 +123,7 @@ def render_html(report: Report) -> str:
 
 
 def _markdown_finding(finding: Finding) -> list[str]:
-    language = STATUS_LANGUAGE[finding.status]
+    language = STATUS_LANGUAGE[EvidenceStatus(finding.status)]
     return [
         f"### {finding.id}: {finding.area}",
         "",
@@ -124,7 +138,7 @@ def _markdown_finding(finding: Finding) -> list[str]:
 def _markdown_evidence(item: EvidenceItem) -> list[str]:
     lines = [
         f"- **{item.id}** ({item.area})",
-        f"  - Status: {STATUS_LANGUAGE[item.status]}",
+        f"  - Status: {STATUS_LANGUAGE[_status(item)]}",
         f"  - Source type: {item.source_type}",
         f"  - Value: {item.value}",
         f"  - Collector: {item.collector}",
@@ -139,7 +153,7 @@ def _markdown_evidence(item: EvidenceItem) -> list[str]:
 
 
 def _html_finding(finding: Finding) -> list[str]:
-    language = STATUS_LANGUAGE[finding.status]
+    language = STATUS_LANGUAGE[EvidenceStatus(finding.status)]
     return [
         "<section>",
         f"<h3>{escape(finding.id)}: {escape(finding.area)}</h3>",
@@ -155,15 +169,17 @@ def _html_finding(finding: Finding) -> list[str]:
 
 def _html_evidence(item: EvidenceItem) -> list[str]:
     detail = [
-        f"Status: {escape(STATUS_LANGUAGE[item.status])}",
+        f"Status: {escape(STATUS_LANGUAGE[_status(item)])}",
         f"Source type: {escape(item.source_type)}",
         f"Value: {escape(item.value)}",
         f"Collector: {escape(item.collector)}",
     ]
     if item.source_url:
-        detail.append(f"Source URL: <a href=\"{escape(item.source_url)}\">{escape(item.source_url)}</a>")
+        detail.append(
+            f'Source URL: <a href="{escape(item.source_url)}">{escape(item.source_url)}</a>'
+        )
     if item.retrieved_at:
-        detail.append(f"Retrieved at: {escape(item.retrieved_at)}")
+        detail.append(f"Retrieved at: {escape(str(item.retrieved_at))}")
     if item.note:
         detail.append(f"Note: {escape(item.note)}")
     return [
@@ -173,3 +189,7 @@ def _html_evidence(item: EvidenceItem) -> list[str]:
         "</ul>",
         "</li>",
     ]
+
+
+def _status(item: EvidenceItem) -> EvidenceStatus:
+    return EvidenceStatus(item.status)

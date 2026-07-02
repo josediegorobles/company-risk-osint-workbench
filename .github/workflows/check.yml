@@ -31,13 +31,22 @@ jobs:
       - name: Install package
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .
+          python -m pip install -e ".[dev]"
 
       - name: Run tests
         run: make test
 
       - name: Run lint
         run: make lint
+
+      - name: Run Ruff lint
+        run: make ruff
+
+      - name: Run Ruff format check
+        run: make format-check
+
+      - name: Run mypy
+        run: make typecheck
 
       - name: Verify generated examples are current
         run: |

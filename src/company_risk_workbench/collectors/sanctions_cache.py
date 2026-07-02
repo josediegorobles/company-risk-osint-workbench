@@ -115,8 +115,12 @@ def list_cache_entries(*, root: Path | None = None) -> list[SanctionsCacheEntry]
     return entries
 
 
-def list_source_cache_statuses(*, root: Path | None = None) -> list[SanctionsSourceCacheStatus]:
-    entries_by_key = {entry.source_key: entry for entry in list_cache_entries(root=root)}
+def list_source_cache_statuses(
+    *, root: Path | None = None
+) -> list[SanctionsSourceCacheStatus]:
+    entries_by_key = {
+        entry.source_key: entry for entry in list_cache_entries(root=root)
+    }
     statuses: list[SanctionsSourceCacheStatus] = []
     for source in sorted(SANCTIONS_SOURCE_METADATA.values(), key=lambda item: item.key):
         entry = entries_by_key.get(source.key)
@@ -146,7 +150,9 @@ def list_source_cache_statuses(*, root: Path | None = None) -> list[SanctionsSou
     return statuses
 
 
-def read_cached_source(source_key: str, *, root: Path | None = None) -> SanctionsListContent:
+def read_cached_source(
+    source_key: str, *, root: Path | None = None
+) -> SanctionsListContent:
     metadata = _metadata_for(source_key)
     source_dir = _source_cache_dir(metadata.key, root=root)
     metadata_path = source_dir / METADATA_FILENAME
@@ -157,7 +163,9 @@ def read_cached_source(source_key: str, *, root: Path | None = None) -> Sanction
     entry = _entry_from_paths(metadata_path, content_path)
     content = content_path.read_bytes()
     if sha256(content).hexdigest() != entry.sha256:
-        raise ValueError(f"cached sanctions source {metadata.key!r} failed sha256 verification")
+        raise ValueError(
+            f"cached sanctions source {metadata.key!r} failed sha256 verification"
+        )
     return SanctionsListContent(
         source_key=entry.source_key,
         content=content,
@@ -168,7 +176,10 @@ def read_cached_source(source_key: str, *, root: Path | None = None) -> Sanction
 
 
 def read_all_cached_sources(*, root: Path | None = None) -> list[SanctionsListContent]:
-    return [read_cached_source(entry.source_key, root=root) for entry in list_cache_entries(root=root)]
+    return [
+        read_cached_source(entry.source_key, root=root)
+        for entry in list_cache_entries(root=root)
+    ]
 
 
 def match_target_against_cached_lists(
@@ -239,7 +250,9 @@ def _metadata_for(source_key: str) -> SourceMetadata:
         return SANCTIONS_SOURCE_METADATA[key]
     except KeyError as exc:
         supported = ", ".join(sorted(SANCTIONS_SOURCE_METADATA))
-        raise ValueError(f"unsupported sanctions source {source_key!r}; expected one of: {supported}") from exc
+        raise ValueError(
+            f"unsupported sanctions source {source_key!r}; expected one of: {supported}"
+        ) from exc
 
 
 def _serialize_retrieved_at(value: datetime | str | None) -> str:

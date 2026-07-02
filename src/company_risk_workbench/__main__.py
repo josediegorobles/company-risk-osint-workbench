@@ -13,8 +13,12 @@ def build_parser() -> argparse.ArgumentParser:
         prog="python -m company_risk_workbench",
         description="Run the local-only company risk OSINT workbench.",
     )
-    parser.add_argument("--host", default=DEFAULT_HOST, help="Bind host. Defaults to 127.0.0.1.")
-    parser.add_argument("--port", default=DEFAULT_PORT, type=int, help="Bind port. Defaults to 8000.")
+    parser.add_argument(
+        "--host", default=DEFAULT_HOST, help="Bind host. Defaults to 127.0.0.1."
+    )
+    parser.add_argument(
+        "--port", default=DEFAULT_PORT, type=int, help="Bind port. Defaults to 8000."
+    )
     parser.add_argument(
         "--allow-external",
         action="store_true",

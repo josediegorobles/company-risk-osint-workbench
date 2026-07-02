@@ -10,7 +10,13 @@ from uuid import uuid4
 
 from filelock import FileLock
 
-from company_risk_workbench.core.models import EvidenceItem, EvidenceStatus, Finding, Report, TargetProfile
+from company_risk_workbench.core.models import (
+    EvidenceItem,
+    EvidenceStatus,
+    Finding,
+    Report,
+    TargetProfile,
+)
 
 
 DATA_DIR_ENV = "CRW_DATA_DIR"
@@ -154,7 +160,9 @@ def add_evidence(report: Report, evidence: EvidenceItem) -> Report:
 
 
 def upsert_evidence(report: Report, evidence: EvidenceItem) -> Report:
-    source_register = [item for item in report.source_register if item.id != evidence.id]
+    source_register = [
+        item for item in report.source_register if item.id != evidence.id
+    ]
     if evidence.status != EvidenceStatus.NOT_VERIFIED:
         source_register = [
             item

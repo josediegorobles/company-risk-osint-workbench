@@ -118,7 +118,7 @@ class EvidenceItem:
             "retrieved_at": self.retrieved_at,
             "source_type": self.source_type,
             "source_url": self.source_url,
-            "status": self.status.value,
+            "status": _coerce_status(self.status).value,
             "value": self.value,
         }
 
@@ -137,7 +137,9 @@ class Finding:
             if not str(getattr(self, field_name)).strip():
                 raise ValueError(f"finding {field_name} is required")
             object.__setattr__(self, field_name, str(getattr(self, field_name)).strip())
-        evidence_ids = tuple(str(evidence_id).strip() for evidence_id in self.evidence_ids)
+        evidence_ids = tuple(
+            str(evidence_id).strip() for evidence_id in self.evidence_ids
+        )
         evidence_ids = tuple(evidence_id for evidence_id in evidence_ids if evidence_id)
         if not evidence_ids:
             raise ValueError("every finding must reference at least one evidence id")
@@ -156,9 +158,15 @@ class Finding:
         source_register: Sequence[EvidenceItem],
     ) -> Finding:
         evidence_by_id = {item.id: item for item in source_register}
-        missing = [evidence_id for evidence_id in evidence_ids if evidence_id not in evidence_by_id]
+        missing = [
+            evidence_id
+            for evidence_id in evidence_ids
+            if evidence_id not in evidence_by_id
+        ]
         if missing:
-            raise ValueError(f"finding {id} references unknown evidence ids: {', '.join(missing)}")
+            raise ValueError(
+                f"finding {id} references unknown evidence ids: {', '.join(missing)}"
+            )
         linked_evidence = [evidence_by_id[evidence_id] for evidence_id in evidence_ids]
         return cls(
             id=id,
@@ -176,7 +184,7 @@ class Finding:
             "id": self.id,
             "reason": self.reason,
             "severity": self.severity,
-            "status": self.status.value,
+            "status": _coerce_status(self.status).value,
         }
 
 
@@ -206,7 +214,9 @@ class Report:
 
     def __post_init__(self) -> None:
         coverage = tuple(area.strip() for area in self.coverage if area.strip())
-        source_register = tuple(sorted(self.source_register, key=lambda item: (item.area, item.id)))
+        source_register = tuple(
+            sorted(self.source_register, key=lambda item: (item.area, item.id))
+        )
         findings = tuple(sorted(self.findings, key=lambda finding: finding.id))
         object.__setattr__(self, "coverage", coverage)
         object.__setattr__(self, "source_register", source_register)
@@ -250,14 +260,21 @@ class Report:
             raise ValueError("source register contains duplicate evidence ids")
 
         for finding in self.findings:
-            missing = [evidence_id for evidence_id in finding.evidence_ids if evidence_id not in evidence_by_id]
+            missing = [
+                evidence_id
+                for evidence_id in finding.evidence_ids
+                if evidence_id not in evidence_by_id
+            ]
             if missing:
                 raise ValueError(
                     f"finding {finding.id} references unknown evidence ids: {', '.join(missing)}"
                 )
-            linked_evidence = [evidence_by_id[evidence_id] for evidence_id in finding.evidence_ids]
+            linked_evidence = [
+                evidence_by_id[evidence_id] for evidence_id in finding.evidence_ids
+            ]
             if finding.status == EvidenceStatus.HUMAN_CONFIRMED and not any(
-                item.status == EvidenceStatus.HUMAN_CONFIRMED for item in linked_evidence
+                item.status == EvidenceStatus.HUMAN_CONFIRMED
+                for item in linked_evidence
             ):
                 raise ValueError(
                     f"finding {finding.id} cannot be human_confirmed without human_confirmed evidence"

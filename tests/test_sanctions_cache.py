@@ -52,7 +52,9 @@ class SanctionsCacheTests(unittest.TestCase):
             )
 
             entries = list_cache_entries(root=root)
-            statuses = {item.source_key: item for item in list_source_cache_statuses(root=root)}
+            statuses = {
+                item.source_key: item for item in list_source_cache_statuses(root=root)
+            }
 
             self.assertEqual([entry.source_key for entry in entries], ["eu"])
             self.assertEqual(statuses["eu"].status, "cached")
@@ -75,7 +77,9 @@ class SanctionsCacheTests(unittest.TestCase):
             self.assertEqual(cached.source_key, "un")
             self.assertEqual(cached.content_type, "application/json")
             self.assertEqual(cached.retrieved_at, "2026-06-24T12:00:00Z")
-            self.assertEqual(cached.content, b'{"entries": [{"name": "Example Target Ltd"}]}')
+            self.assertEqual(
+                cached.content, b'{"entries": [{"name": "Example Target Ltd"}]}'
+            )
 
     def test_matches_cached_lists_as_candidate_only_evidence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

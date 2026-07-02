@@ -11,7 +11,13 @@ from company_risk_workbench.collectors.sanctions import (
     collect_sanctions_evidence,
     extract_sanctions_names,
 )
-from company_risk_workbench.core import EvidenceItem, EvidenceStatus, Finding, Report, TargetProfile
+from company_risk_workbench.core import (
+    EvidenceItem,
+    EvidenceStatus,
+    Finding,
+    Report,
+    TargetProfile,
+)
 
 
 class _FakeFuzz:
@@ -84,9 +90,13 @@ class SanctionsCollectorTests(unittest.TestCase):
 
         self.assertEqual(finding.status, EvidenceStatus.CANDIDATE_MATCH)
         self.assertEqual(report.findings[0].status, EvidenceStatus.CANDIDATE_MATCH)
-        self.assertTrue(all(item.status != EvidenceStatus.HUMAN_CONFIRMED for item in evidence))
+        self.assertTrue(
+            all(item.status != EvidenceStatus.HUMAN_CONFIRMED for item in evidence)
+        )
 
-    def test_candidate_false_positive_can_be_rejected_by_core_status_model(self) -> None:
+    def test_candidate_false_positive_can_be_rejected_by_core_status_model(
+        self,
+    ) -> None:
         rejected = collect_sanctions_evidence(
             "Fictional Globex LLC",
             [
@@ -121,15 +131,21 @@ class SanctionsCollectorTests(unittest.TestCase):
 
         self.assertEqual(finding.status, EvidenceStatus.REJECTED_FALSE_POSITIVE)
 
-    def test_evidence_ids_are_stable_and_deterministic_for_target_and_source(self) -> None:
+    def test_evidence_ids_are_stable_and_deterministic_for_target_and_source(
+        self,
+    ) -> None:
         source = SanctionsListContent(
             source_key="un",
             content='{"entries": [{"name": "Example Shipping Company"}]}',
             content_type="json",
         )
 
-        first = collect_sanctions_evidence("Example Shipping Co", [source], fuzzy_threshold=70)
-        second = collect_sanctions_evidence("Example Shipping Co", [source], fuzzy_threshold=70)
+        first = collect_sanctions_evidence(
+            "Example Shipping Co", [source], fuzzy_threshold=70
+        )
+        second = collect_sanctions_evidence(
+            "Example Shipping Co", [source], fuzzy_threshold=70
+        )
 
         self.assertEqual([item.id for item in first], [item.id for item in second])
         self.assertTrue(first[0].id.startswith("ev-sanctions-un-example-shipping-co-"))
@@ -163,7 +179,9 @@ class SanctionsCollectorTests(unittest.TestCase):
         )
         self.assertEqual(OFAC_SDN_SOURCE.key, "ofac")
 
-    def test_fallback_matching_uses_case_insensitive_contains_without_rapidfuzz(self) -> None:
+    def test_fallback_matching_uses_case_insensitive_contains_without_rapidfuzz(
+        self,
+    ) -> None:
         previous_fuzz = sanctions.fuzz
         try:
             sanctions.fuzz = None

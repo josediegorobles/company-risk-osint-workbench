@@ -74,7 +74,9 @@ def collect_sanctions_evidence(
     *,
     fuzzy_threshold: float = DEFAULT_FUZZY_THRESHOLD,
 ) -> list[EvidenceItem]:
-    query_name = target.name if isinstance(target, TargetProfile) else str(target).strip()
+    query_name = (
+        target.name if isinstance(target, TargetProfile) else str(target).strip()
+    )
     if not query_name:
         raise ValueError("target name is required")
 
@@ -82,8 +84,12 @@ def collect_sanctions_evidence(
     seen_ids: set[str] = set()
     for source in sources:
         metadata = _metadata_for(source.source_key)
-        names = extract_sanctions_names(source.content, content_type=source.content_type)
-        for candidate in _matching_candidates(query_name, names, threshold=fuzzy_threshold):
+        names = extract_sanctions_names(
+            source.content, content_type=source.content_type
+        )
+        for candidate in _matching_candidates(
+            query_name, names, threshold=fuzzy_threshold
+        ):
             evidence_id = _evidence_id(query_name, metadata.key, candidate.name)
             if evidence_id in seen_ids:
                 continue
@@ -110,7 +116,9 @@ def collect_sanctions_evidence(
     return sorted(evidence, key=lambda item: item.id)
 
 
-def extract_sanctions_names(content: str | bytes, *, content_type: str | None = None) -> list[str]:
+def extract_sanctions_names(
+    content: str | bytes, *, content_type: str | None = None
+) -> list[str]:
     text = _decode_content(content)
     kind = _detect_content_type(text, content_type)
     if kind == "json":
@@ -130,7 +138,9 @@ def _metadata_for(source_key: str) -> SourceMetadata:
         return SANCTIONS_SOURCE_METADATA[key]
     except KeyError as exc:
         supported = ", ".join(sorted(SANCTIONS_SOURCE_METADATA))
-        raise ValueError(f"unsupported sanctions source {source_key!r}; expected one of: {supported}") from exc
+        raise ValueError(
+            f"unsupported sanctions source {source_key!r}; expected one of: {supported}"
+        ) from exc
 
 
 def _matching_candidates(
@@ -151,14 +161,19 @@ def _matching_candidates(
                     name=list_name,
                     reason=f"RapidFuzz token_set_ratio score {score:.1f} meets threshold {threshold:.1f}",
                 )
-        elif normalized_query in normalized_list_name or normalized_list_name in normalized_query:
+        elif (
+            normalized_query in normalized_list_name
+            or normalized_list_name in normalized_query
+        ):
             yield _CandidateName(
                 name=list_name,
                 reason="case-insensitive contains match; RapidFuzz is not available",
             )
 
 
-def _evidence_value(*, matched_name: str, source_list: str, query_name: str, reason: str) -> str:
+def _evidence_value(
+    *, matched_name: str, source_list: str, query_name: str, reason: str
+) -> str:
     return (
         f"matched_name={matched_name}; "
         f"source_list={source_list}; "
@@ -169,7 +184,9 @@ def _evidence_value(*, matched_name: str, source_list: str, query_name: str, rea
 
 def _evidence_id(query_name: str, source_key: str, matched_name: str) -> str:
     digest = sha256(
-        "|".join((_normalize(query_name), source_key, _normalize(matched_name))).encode("utf-8")
+        "|".join((_normalize(query_name), source_key, _normalize(matched_name))).encode(
+            "utf-8"
+        )
     ).hexdigest()[:12]
     return f"ev-sanctions-{source_key}-{_slug(query_name)}-{digest}"
 

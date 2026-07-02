@@ -151,8 +151,12 @@ class CoreReportTests(unittest.TestCase):
             coverage=["corporate registry", "adverse media", "sanctions"],
             evidence=evidence,
             findings=findings,
-            limitations=["Fixture data is fictional and not connected to live sources."],
-            next_manual_checks=["Resolve whether the media mention refers to the target."],
+            limitations=[
+                "Fixture data is fictional and not connected to live sources."
+            ],
+            next_manual_checks=[
+                "Resolve whether the media mention refers to the target."
+            ],
         )
 
         report_json = report.to_json()

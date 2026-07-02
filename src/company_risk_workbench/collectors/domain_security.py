@@ -12,6 +12,7 @@ from company_risk_workbench.core import EvidenceItem, EvidenceStatus
 try:
     import httpx
 except ImportError:  # pragma: no cover - pyproject declares httpx.
+
     class _HttpError(Exception):
         pass
 
@@ -64,9 +65,13 @@ def collect_domain_security_evidence(
         collect_mx_records(normalized_domain, resolver=resolver),
         collect_spf_record(normalized_domain, resolver=resolver),
         collect_dmarc_record(normalized_domain, resolver=resolver),
-        collect_https_reachability(normalized_domain, http_get=http_get, timeout=timeout),
+        collect_https_reachability(
+            normalized_domain, http_get=http_get, timeout=timeout
+        ),
         collect_tls_validation(normalized_domain, tls_probe=tls_probe, timeout=timeout),
-        collect_http_security_headers(normalized_domain, http_get=http_get, timeout=timeout),
+        collect_http_security_headers(
+            normalized_domain, http_get=http_get, timeout=timeout
+        ),
     ]
 
 
@@ -75,9 +80,13 @@ def collect_dns_records(domain: str, *, resolver: Any | None = None) -> Evidence
     measurements: dict[str, list[str]] = {}
     try:
         for record_type in ("A", "AAAA", "CNAME"):
-            measurements[record_type] = _resolve_text(domain, record_type, resolver=resolver)
+            measurements[record_type] = _resolve_text(
+                domain, record_type, resolver=resolver
+            )
     except _DnsLookupError as exc:
-        return _not_verified(domain, "dns-records", DNS_AREA, f"DNS lookup could not be verified: {exc}")
+        return _not_verified(
+            domain, "dns-records", DNS_AREA, f"DNS lookup could not be verified: {exc}"
+        )
 
     return _evidence(
         domain,
@@ -98,7 +107,9 @@ def collect_mx_records(domain: str, *, resolver: Any | None = None) -> EvidenceI
     try:
         records = _resolve_text(domain, "MX", resolver=resolver)
     except _DnsLookupError as exc:
-        return _not_verified(domain, "mx-records", EMAIL_AREA, f"MX lookup could not be verified: {exc}")
+        return _not_verified(
+            domain, "mx-records", EMAIL_AREA, f"MX lookup could not be verified: {exc}"
+        )
 
     return _evidence(
         domain,
@@ -114,9 +125,16 @@ def collect_spf_record(domain: str, *, resolver: Any | None = None) -> EvidenceI
     try:
         txt_records = _resolve_txt(domain, resolver=resolver)
     except _DnsLookupError as exc:
-        return _not_verified(domain, "spf-record", EMAIL_AREA, f"SPF TXT lookup could not be verified: {exc}")
+        return _not_verified(
+            domain,
+            "spf-record",
+            EMAIL_AREA,
+            f"SPF TXT lookup could not be verified: {exc}",
+        )
 
-    spf_records = [record for record in txt_records if record.lower().startswith("v=spf1")]
+    spf_records = [
+        record for record in txt_records if record.lower().startswith("v=spf1")
+    ]
     return _evidence(
         domain,
         "spf-record",
@@ -132,15 +150,27 @@ def collect_dmarc_record(domain: str, *, resolver: Any | None = None) -> Evidenc
     try:
         txt_records = _resolve_txt(dmarc_domain, resolver=resolver)
     except _DnsLookupError as exc:
-        return _not_verified(domain, "dmarc-record", EMAIL_AREA, f"DMARC TXT lookup could not be verified: {exc}")
+        return _not_verified(
+            domain,
+            "dmarc-record",
+            EMAIL_AREA,
+            f"DMARC TXT lookup could not be verified: {exc}",
+        )
 
-    dmarc_records = [record for record in txt_records if record.lower().startswith("v=dmarc1")]
+    dmarc_records = [
+        record for record in txt_records if record.lower().startswith("v=dmarc1")
+    ]
     return _evidence(
         domain,
         "dmarc-record",
         EMAIL_AREA,
         "dns_txt_lookup",
-        {"domain": domain, "dmarc_domain": dmarc_domain, "dmarc_records": dmarc_records, "has_dmarc": bool(dmarc_records)},
+        {
+            "domain": domain,
+            "dmarc_domain": dmarc_domain,
+            "dmarc_records": dmarc_records,
+            "has_dmarc": bool(dmarc_records),
+        },
     )
 
 
@@ -155,7 +185,12 @@ def collect_https_reachability(
     try:
         response = _http_get(url, http_get=http_get, timeout=timeout)
     except httpx.HTTPError as exc:
-        return _not_verified(domain, "https-reachability", HTTPS_AREA, f"HTTPS request could not be verified: {exc}")
+        return _not_verified(
+            domain,
+            "https-reachability",
+            HTTPS_AREA,
+            f"HTTPS request could not be verified: {exc}",
+        )
 
     return _evidence(
         domain,
@@ -189,11 +224,22 @@ def collect_tls_validation(
             "tls-validation",
             TLS_AREA,
             "tls_handshake",
-            {"domain": domain, "port": port, "valid": False, "hostname_matches": False, "verification_error": str(exc)},
+            {
+                "domain": domain,
+                "port": port,
+                "valid": False,
+                "hostname_matches": False,
+                "verification_error": str(exc),
+            },
             source_url=f"https://{domain}/",
         )
     except (OSError, TimeoutError, ssl.SSLError) as exc:
-        return _not_verified(domain, "tls-validation", TLS_AREA, f"TLS handshake could not be verified: {exc}")
+        return _not_verified(
+            domain,
+            "tls-validation",
+            TLS_AREA,
+            f"TLS handshake could not be verified: {exc}",
+        )
 
     return _evidence(
         domain,
@@ -216,7 +262,12 @@ def collect_http_security_headers(
     try:
         response = _http_get(url, http_get=http_get, timeout=timeout)
     except httpx.HTTPError as exc:
-        return _not_verified(domain, "http-security-headers", HEADERS_AREA, f"HTTP headers could not be verified: {exc}")
+        return _not_verified(
+            domain,
+            "http-security-headers",
+            HEADERS_AREA,
+            f"HTTP headers could not be verified: {exc}",
+        )
 
     headers = {key.lower(): value for key, value in response.headers.items()}
     observed_headers = {header: headers.get(header) for header in SECURITY_HEADERS}
@@ -229,7 +280,10 @@ def collect_http_security_headers(
             "url": url,
             "status_code": response.status_code,
             "headers": observed_headers,
-            "present": {header: observed_headers[header] is not None for header in SECURITY_HEADERS},
+            "present": {
+                header: observed_headers[header] is not None
+                for header in SECURITY_HEADERS
+            },
         },
         source_url=url,
     )
@@ -378,4 +432,6 @@ def _not_verified(domain: str, suffix: str, area: str, note: str) -> EvidenceIte
 
 
 def _id_part(value: str) -> str:
-    return "".join(character if character.isalnum() else "-" for character in value.lower()).strip("-")
+    return "".join(
+        character if character.isalnum() else "-" for character in value.lower()
+    ).strip("-")
