@@ -51,12 +51,21 @@ STATUS_OPTIONS = (
 )
 
 
-def create_app() -> FastAPI:
+def create_app(*, external_token: str | None = None, external_bind_warning: bool = False) -> FastAPI:
     app = FastAPI(
         title="Company Risk OSINT Workbench",
         version=__version__,
         description="Local-only company OSINT due diligence workbench.",
     )
+    app.state.external_token = external_token
+    app.state.external_bind_warning = external_bind_warning
+
+    @app.middleware("http")
+    async def require_external_token(request: Request, call_next):
+        if request.url.path != "/healthz" and app.state.external_token:
+            if request.headers.get("X-CRW-Token") != app.state.external_token:
+                return PlainTextResponse("missing or invalid X-CRW-Token", status_code=401)
+        return await call_next(request)
 
     @app.get("/", response_class=HTMLResponse)
     async def index(request: Request) -> HTMLResponse:
@@ -67,6 +76,7 @@ def create_app() -> FastAPI:
                 "page": "index",
                 "runs": list_runs(),
                 "version": __version__,
+                "external_bind_warning": app.state.external_bind_warning,
             },
         )
 
@@ -105,6 +115,7 @@ def create_app() -> FastAPI:
                 "status_help": STATUS_HELP,
                 "status_options": STATUS_OPTIONS,
                 "version": __version__,
+                "external_bind_warning": app.state.external_bind_warning,
             },
         )
 
@@ -222,6 +233,7 @@ def create_app() -> FastAPI:
                 "status_help": STATUS_HELP,
                 "status_options": STATUS_OPTIONS,
                 "version": __version__,
+                "external_bind_warning": app.state.external_bind_warning,
             },
         )
 

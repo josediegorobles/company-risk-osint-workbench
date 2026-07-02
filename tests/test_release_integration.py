@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import pathlib
 import unittest
+from unittest.mock import patch
 
 from company_risk_workbench.__main__ import DEFAULT_HOST, build_parser, is_local_host, main
 from company_risk_workbench.core import EvidenceItem, EvidenceStatus, Finding, Report, TargetProfile
@@ -25,6 +28,18 @@ class ReleaseIntegrationTests(unittest.TestCase):
 
         with self.assertRaisesRegex(SystemExit, "Refusing to bind outside localhost"):
             main(["--host", "0.0.0.0"])
+
+    def test_external_cli_generates_and_prints_access_token(self) -> None:
+        stderr = io.StringIO()
+        with (
+            patch("secrets.token_urlsafe", return_value="generated-token"),
+            patch("uvicorn.run") as run_server,
+            contextlib.redirect_stderr(stderr),
+        ):
+            main(["--allow-external", "--host", "0.0.0.0"])
+
+        self.assertIn("External access token: generated-token", stderr.getvalue())
+        self.assertEqual(run_server.call_args.kwargs["host"], "0.0.0.0")
 
     def test_candidate_and_confirmed_statuses_remain_distinct_in_report_data(self) -> None:
         candidate = EvidenceItem(

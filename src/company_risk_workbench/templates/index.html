@@ -17,6 +17,7 @@
         --candidate: #8a5b00;
         --confirmed: #0f6b3d;
         --rejected: #7a4250;
+        --danger: #b91c1c;
         --gap: #64748b;
       }
 
@@ -60,6 +61,13 @@
       .version {
         color: var(--muted);
         font-size: 0.9rem;
+      }
+
+      .external-warning {
+        padding: 12px 0;
+        color: #fff;
+        background: var(--danger);
+        font-weight: 750;
       }
 
       main {
@@ -258,6 +266,11 @@
   </head>
   <body>
     <header>
+      {% if external_bind_warning %}
+        <div class="external-warning">
+          <div class="wrap">External network binding is enabled. Keep this workbench on a trusted network.</div>
+        </div>
+      {% endif %}
       <div class="wrap topbar">
         <a class="brand" href="/">Company Risk OSINT Workbench</a>
         <span class="version">Version {{ version }} - local only</span>

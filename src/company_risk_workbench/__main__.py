@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import secrets
 import sys
 
 DEFAULT_HOST = "127.0.0.1"
@@ -19,6 +20,10 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Allow binding to a non-localhost interface and print a warning.",
     )
+    parser.add_argument(
+        "--token",
+        help="Access token required in X-CRW-Token when binding outside localhost.",
+    )
     return parser
 
 
@@ -35,17 +40,25 @@ def main(argv: list[str] | None = None) -> None:
             "Use --host 127.0.0.1 for local-only access."
         )
 
-    if args.allow_external and not is_local_host(args.host):
+    external_bind = not is_local_host(args.host)
+    external_token = None
+    if args.allow_external and external_bind:
+        external_token = args.token or secrets.token_urlsafe(24)
         print(
             "WARNING: Binding outside localhost may expose this local workbench on your network.",
             file=sys.stderr,
         )
+        print(f"External access token: {external_token}", file=sys.stderr)
 
     import uvicorn
 
     from .app import create_app
 
-    uvicorn.run(create_app(), host=args.host, port=args.port)
+    uvicorn.run(
+        create_app(external_token=external_token, external_bind_warning=external_bind),
+        host=args.host,
+        port=args.port,
+    )
 
 
 if __name__ == "__main__":
