@@ -15,9 +15,11 @@ from company_risk_workbench.collectors.sanctions import (
     extract_sanctions_names,
 )
 from company_risk_workbench.core import EvidenceItem, EvidenceStatus, TargetProfile
+from company_risk_workbench.web.storage import runs_dir
 
 
 CACHE_RELATIVE_PATH = Path("runs") / "cache" / "sanctions"
+DATA_CACHE_RELATIVE_PATH = Path("cache") / "sanctions"
 CONTENT_FILENAME = "content.bin"
 METADATA_FILENAME = "metadata.json"
 
@@ -51,7 +53,9 @@ class SanctionsSourceCacheStatus:
 
 
 def cache_root(root: Path | None = None) -> Path:
-    return (root or Path.cwd()) / CACHE_RELATIVE_PATH
+    if root is not None:
+        return root / CACHE_RELATIVE_PATH
+    return runs_dir() / DATA_CACHE_RELATIVE_PATH
 
 
 def import_cached_source(

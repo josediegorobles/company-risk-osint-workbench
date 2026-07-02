@@ -30,6 +30,7 @@ from .web.storage import (
     new_run_id,
     replace_evidence,
     save_report,
+    update_report,
     upsert_evidence,
 )
 
@@ -109,7 +110,6 @@ def create_app() -> FastAPI:
 
     @app.post("/reviews/{run_id}/evidence")
     async def create_evidence(run_id: str, request: Request) -> RedirectResponse:
-        report = _load_or_404(run_id)
         form = await _read_form(request)
         area = str(form.get("area", "")).strip()
         value = str(form.get("value", "")).strip()
@@ -127,7 +127,7 @@ def create_app() -> FastAPI:
             status=EvidenceStatus(str(form.get("status", EvidenceStatus.CANDIDATE_MATCH.value))),
             note=str(form.get("note", "")).strip() or None,
         )
-        save_report(run_id, add_evidence(report, evidence))
+        _update_or_404(run_id, lambda current: add_evidence(current, evidence))
         return RedirectResponse(f"/reviews/{run_id}#evidence", status_code=303)
 
     @app.post("/reviews/{run_id}/collect/domain")
@@ -141,36 +141,38 @@ def create_app() -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        updated = report
-        for evidence in evidence_items:
-            updated = upsert_evidence(updated, evidence)
-        save_report(run_id, updated)
+        _update_or_404(run_id, lambda current: _upsert_all(current, evidence_items))
         return RedirectResponse(f"/reviews/{run_id}#evidence", status_code=303)
 
     @app.post("/reviews/{run_id}/research-tasks")
     async def add_research_tasks(run_id: str) -> RedirectResponse:
         report = _load_or_404(run_id)
-        updated = report
-        for task in generate_research_tasks(report.target):
-            evidence = EvidenceItem(
-                id=f"research-task-{task.id}",
-                area=task.area,
-                source_type="manual_research_task",
-                value=(
-                    f"{task.title}. Search phrases: "
-                    f"{'; '.join(task.search_phrases)}"
-                ),
-                source_url=None,
-                retrieved_at=None,
-                collector="research_tasks",
-                status=EvidenceStatus.NOT_VERIFIED,
-                note=(
-                    f"{task.purpose} Suggested source categories: "
-                    f"{'; '.join(task.source_categories)}. {task.note}"
-                ),
-            )
-            updated = upsert_evidence(updated, evidence)
-        save_report(run_id, updated)
+        tasks = generate_research_tasks(report.target)
+
+        def add_tasks(current):
+            updated = current
+            for task in tasks:
+                evidence = EvidenceItem(
+                    id=f"research-task-{task.id}",
+                    area=task.area,
+                    source_type="manual_research_task",
+                    value=(
+                        f"{task.title}. Search phrases: "
+                        f"{'; '.join(task.search_phrases)}"
+                    ),
+                    source_url=None,
+                    retrieved_at=None,
+                    collector="research_tasks",
+                    status=EvidenceStatus.NOT_VERIFIED,
+                    note=(
+                        f"{task.purpose} Suggested source categories: "
+                        f"{'; '.join(task.source_categories)}. {task.note}"
+                    ),
+                )
+                updated = upsert_evidence(updated, evidence)
+            return updated
+
+        _update_or_404(run_id, add_tasks)
         return RedirectResponse(f"/reviews/{run_id}#evidence", status_code=303)
 
     @app.post("/reviews/{run_id}/sanctions-cache/import")
@@ -200,10 +202,7 @@ def create_app() -> FastAPI:
         except (OSError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        updated = report
-        for evidence in evidence_items:
-            updated = upsert_evidence(updated, evidence)
-        save_report(run_id, updated)
+        _update_or_404(run_id, lambda current: _upsert_all(current, evidence_items))
         return RedirectResponse(f"/reviews/{run_id}#evidence", status_code=303)
 
     @app.get("/reviews/{run_id}/evidence/{evidence_id}", response_class=HTMLResponse)
@@ -241,7 +240,7 @@ def create_app() -> FastAPI:
             value=str(form.get("value", evidence.value)).strip() or evidence.value,
             source_url=str(form.get("source_url", "")).strip() or None,
         )
-        save_report(run_id, replace_evidence(report, replacement))
+        _update_or_404(run_id, lambda current: replace_evidence(current, replacement))
         return RedirectResponse(f"/reviews/{run_id}#evidence", status_code=303)
 
     @app.get("/reviews/{run_id}/export/json")
@@ -282,6 +281,20 @@ def _load_or_404(run_id: str):
         return load_report(run_id)
     except (OSError, ValueError):
         raise HTTPException(status_code=404, detail="review not found") from None
+
+
+def _update_or_404(run_id: str, update):
+    try:
+        return update_report(run_id, update)
+    except (OSError, ValueError):
+        raise HTTPException(status_code=404, detail="review not found") from None
+
+
+def _upsert_all(report, evidence_items):
+    updated = report
+    for evidence in evidence_items:
+        updated = upsert_evidence(updated, evidence)
+    return updated
 
 
 def _parse_identifiers(raw: str) -> dict[str, str]:

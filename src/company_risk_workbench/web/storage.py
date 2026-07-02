@@ -2,13 +2,18 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
+from typing import Callable
 from uuid import uuid4
+
+from filelock import FileLock
 
 from company_risk_workbench.core.models import EvidenceItem, EvidenceStatus, Finding, Report, TargetProfile
 
 
+DATA_DIR_ENV = "CRW_DATA_DIR"
 DEFAULT_COVERAGE = (
     "Identity and registration",
     "Domain and web presence",
@@ -19,6 +24,8 @@ DEFAULT_COVERAGE = (
 
 
 def runs_dir() -> Path:
+    if configured := os.environ.get(DATA_DIR_ENV):
+        return Path(configured).expanduser()
     return Path.cwd() / "runs"
 
 
@@ -37,11 +44,23 @@ def run_path(run_id: str) -> Path:
 def save_report(run_id: str, report: Report) -> None:
     path = run_path(run_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(report.to_json(), encoding="utf-8")
+    with _report_lock(path):
+        _write_report_atomic(path, report)
 
 
 def load_report(run_id: str) -> Report:
-    return report_from_dict(json.loads(run_path(run_id).read_text(encoding="utf-8")))
+    path = run_path(run_id)
+    with _report_lock(path):
+        return _load_report_unlocked(path)
+
+
+def update_report(run_id: str, update: Callable[[Report], Report]) -> Report:
+    path = run_path(run_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _report_lock(path):
+        updated = update(_load_report_unlocked(path))
+        _write_report_atomic(path, updated)
+    return updated
 
 
 def list_runs() -> list[tuple[str, Report]]:
@@ -52,10 +71,25 @@ def list_runs() -> list[tuple[str, Report]]:
     runs: list[tuple[str, Report]] = []
     for path in sorted(root.glob("*/run.json"), reverse=True):
         try:
-            runs.append((path.parent.name, report_from_dict(json.loads(path.read_text(encoding="utf-8")))))
+            with _report_lock(path):
+                runs.append((path.parent.name, _load_report_unlocked(path)))
         except (OSError, ValueError, json.JSONDecodeError):
             continue
     return runs
+
+
+def _report_lock(path: Path) -> FileLock:
+    return FileLock(str(path.parent / "run.json.lock"))
+
+
+def _load_report_unlocked(path: Path) -> Report:
+    return report_from_dict(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _write_report_atomic(path: Path, report: Report) -> None:
+    tmp_path = path.parent / "run.json.tmp"
+    tmp_path.write_text(report.to_json(), encoding="utf-8")
+    os.replace(tmp_path, path)
 
 
 def report_from_dict(data: dict) -> Report:

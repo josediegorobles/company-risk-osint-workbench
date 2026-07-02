@@ -49,7 +49,7 @@ External binding is meant for deliberate local network testing only. Review your
 
 ## Runtime Data
 
-Generated run artifacts should go under `runs/`, which is intentionally ignored by git.
+Generated run artifacts go under `${CRW_DATA_DIR:-<cwd>/runs}`. Set `CRW_DATA_DIR` to move local review data and pasted sanctions cache files outside the repository; the default `runs/` path is intentionally ignored by git.
 
 ## Development
 
