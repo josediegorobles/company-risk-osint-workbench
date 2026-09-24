@@ -78,3 +78,7 @@ Before publishing, review:
 - `RELEASE_CHECKLIST.md`
 
 Code is licensed under Apache-2.0. Documentation and templates are licensed under CC BY 4.0.
+
+---
+
+Servicio relacionado: https://josedrobles.com/due-diligence/
