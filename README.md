@@ -81,4 +81,4 @@ Code is licensed under Apache-2.0. Documentation and templates are licensed unde
 
 ---
 
-Servicio relacionado: https://josedrobles.com/due-diligence/
+Part of: 3-Day Technical Risk Review — decide what to stabilise, rewrite or stop before spending another month of runway — https://josedrobles.com/due-diligence/
